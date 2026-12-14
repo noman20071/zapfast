@@ -1,0 +1,20 @@
+diff --git a/src/features/chatstate.rs b/src/features/chatstate.rs
+index e158271a..5bca8355 100644
+--- a/src/features/chatstate.rs
++++ b/src/features/chatstate.rs
+@@ -35,9 +35,14 @@ impl<'a> Chatstate<'a> {
+ 
+     /// Send a chat state update to a recipient.
+     pub async fn send(&self, to: &Jid, state: ChatActivity) -> Result<(), ChatStateError> {
++        // Address the stanza in the same wire namespace as a DM message:
++        // on a 1:1-LID-migrated account the chat wid is the LID, and a
++        // chatstate addressed to the phone-number JID is silently dropped
++        // by the server (online presence still shows, typing never does).
++        let to = self.client.resolve_dm_wire_jid(to).await;
+         debug!(target: "Chatstate", "Sending {:?} to {}", state, to);
+ 
+-        let node = self.build_chatstate_node(to, state);
++        let node = self.build_chatstate_node(&to, state);
+         self.client.send_node(node).await?;
+         Ok(())
+     }
